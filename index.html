@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="es">
+<head> 
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8">
+<title>Rifa de Pascuas</title>
+
+<style>
+
+body{
+font-family: Arial;
+background:linear-gradient(135deg,#fff3e6,#ffe0c2);
+margin:0;
+padding:20px;
+text-align:center;
+}
+
+h1{
+color:#6b3b1f;
+}
+
+.container{
+max-width:900px;
+margin:auto;
+}
+
+.card{
+background:white;
+padding:20px;
+border-radius:15px;
+box-shadow:0 10px 25px rgba(0,0,0,0.1);
+margin-bottom:20px;
+}
+
+.precio{
+font-size:18px;
+font-weight:bold;
+color:#ff5a00;
+margin-bottom:10px;
+}
+
+.alias{
+background:#f5f5f5;
+padding:10px;
+border-radius:8px;
+cursor:pointer;
+font-weight:bold;
+}
+
+.grid{
+display:grid;
+grid-template-columns: repeat(auto-fit,minmax(40px,1fr));
+gap:10px;
+margin-top:20px;
+}
+
+.numero{
+background:#ffd6a5;
+padding:12px;
+border-radius:8px;
+font-weight:bold;
+cursor:pointer;
+}
+
+.reservado{
+background:#ff6b6b;
+color:white;
+cursor:not-allowed;
+}
+
+.boton{
+background:#ff8c42;
+border:none;
+padding:10px 15px;
+border-radius:8px;
+color:white;
+cursor:pointer;
+margin-top:10px;
+}
+
+.modal{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,0.6);
+display:none;
+justify-content:center;
+align-items:center;
+}
+
+.modal-content{
+background:white;
+padding:25px;
+border-radius:12px;
+width:300px;
+}
+
+input{
+width:90%;
+padding:10px;
+margin:10px 0;
+border-radius:6px;
+border:1px solid #ccc;
+}
+
+/* PIE DE PAGINA */
+
+footer{
+margin-top:30px;
+padding:20px;
+background:#fff3e6;
+border-radius:12px;
+color:#6b3b1f;
+font-size:15px;
+box-shadow:0 5px 15px rgba(0,0,0,0.08);
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🐰 Rifa de Pascuas 🍫</h1>
+
+<div class="card">
+
+<h3>Premios</h3>
+
+<p>🥇 Huevo grande + 2 docena de sorrentinos</p>
+<p>🥈 2 Huevo mediano + 2 docena de sorrentinos</p>
+<p>🥉 1 Huevo pequeño + 2 docena de sorrentinos</p>
+
+<div class="precio">🎟 Valor del número: $5000</div>
+
+<div class="alias" onclick="copiarAlias()">
+Alias: sorteo.pascuas26
+</div>
+
+</div>
+
+<div class="card">
+
+<strong>Números disponibles: <span id="disponibles"></span></strong>
+
+<div class="grid" id="grid"></div>
+
+</div>
+
+</div>
+
+<div class="modal" id="modal">
+
+<div class="modal-content">
+
+<h3>Número <span id="num"></span></h3>
+
+<input id="nombre" placeholder="Tu nombre">
+<input id="telefono" placeholder="Tu teléfono">
+
+<button class="boton" onclick="confirmarReserva()">
+Reservar número
+</button>
+
+<br><br>
+
+<button onclick="cerrarModal()">Cancelar</button>
+
+</div>
+
+</div>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js";
+import { getFirestore, collection, getDocs, doc, setDoc } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-firestore.js";
+
+const firebaseConfig = {
+apiKey: "AIzaSyD-4Kvy5dzOHxabV5doF-xvRlKJebU8PYg",
+authDomain: "rifa-pascuas-a93a2.firebaseapp.com",
+projectId: "rifa-pascuas-a93a2",
+storageBucket: "rifa-pascuas-a93a2.firebasestorage.app",
+messagingSenderId: "198145848093",
+appId: "1:198145848093:web:0824005ecdc659c90d27f4"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const telefonoAdmin="5492984895680"
+
+let reservas={}
+const grid=document.getElementById("grid")
+
+window.inicializarNumeros=async function(){
+  for(let i=1;i<=150;i++){
+    await setDoc(doc(db,"numeros",String(i)),{
+      numero:i,
+      reservado:false
+    })
+  }
+  alert("¡Los 150 números han sido inicializados!")
+  cargarNumeros()
+}
+
+async function cargarNumeros(){
+
+const querySnapshot = await getDocs(collection(db,"numeros"))
+
+querySnapshot.forEach((docu)=>{
+reservas[docu.id]=docu.data()
+})
+
+render()
+
+}
+
+function render(){
+
+grid.innerHTML=""
+
+let disponibles=150
+
+for(let i=1;i<=150;i++){
+
+let div=document.createElement("div")
+
+div.classList.add("numero")
+div.innerText=i
+
+if(reservas[i] && reservas[i].reservado){
+div.classList.add("reservado")
+disponibles--
+}
+
+div.onclick=()=>abrirModal(i)
+
+grid.appendChild(div)
+
+}
+
+document.getElementById("disponibles").innerText=disponibles
+
+}
+
+let numeroActual=null
+
+window.abrirModal=function(num){
+
+if(reservas[num] && reservas[num].reservado) return
+
+numeroActual=num
+document.getElementById("num").innerText=num
+modal.style.display="flex"
+
+}
+
+window.cerrarModal=function(){
+modal.style.display="none"
+}
+
+window.confirmarReserva=async function(){
+
+let nombre=document.getElementById("nombre").value
+let telefono=document.getElementById("telefono").value
+
+if(nombre=="" || telefono==""){
+alert("Completá nombre y teléfono")
+return
+}
+
+await setDoc(doc(db,"numeros",String(numeroActual)),{
+numero:numeroActual,
+nombre:nombre,
+telefono:telefono,
+reservado:true
+})
+
+let mensaje=`Hola! Reservé el número ${numeroActual}.
+Nombre: ${nombre}
+Teléfono: ${telefono}`
+
+window.open(`https://wa.me/${telefonoAdmin}?text=${encodeURIComponent(mensaje)}`)
+
+location.reload()
+
+}
+
+window.copiarAlias=function(){
+navigator.clipboard.writeText("sorteo.pascuas26")
+alert("Alias copiado")
+}
+
+cargarNumeros()
+
+</script>
+
+<footer>
+
+<p><strong>¡Gracias por su compra!</strong></p>
+
+<p>Les deseamos mucha suerte 🍀🐰</p>
+
+<p><strong>📅 Se sorteara el dia: 31/03/2026. 11:00-AM 📅</strong></p>
+
+<p>Todo lo recaudado será destinado para nuestro viaje de egresados.🎓</p>
+
+<p>¡Gracias por ayudarnos a cumplir este sueño! ✨</p>
+
+</footer>
+
+</body>
+</html>
